@@ -61,6 +61,11 @@ const (
 	// TelegramApproverUserIDEnvVar is the Telegram user ID of the only person
 	// allowed to approve or reject restricted tool invocations.
 	TelegramApproverUserIDEnvVar = "MCPJUNGLE_TELEGRAM_APPROVER_USER_ID"
+
+	// TelegramApprovalTimeoutSecEnvVar limits how long a restricted tool
+	// invocation waits for an approval decision. Useful to stay under reverse
+	// proxy timeouts (eg- Cloudflare's ~100s). Defaults to 5 minutes.
+	TelegramApprovalTimeoutSecEnvVar = "MCPJUNGLE_TELEGRAM_APPROVAL_TIMEOUT_SEC"
 )
 
 const (
@@ -501,6 +506,7 @@ func runStartServer(cmd *cobra.Command, args []string) error {
 			BotToken:       botToken,
 			ApproverUserID: approverUserID,
 			DB:             dbConn,
+			Timeout:        time.Duration(getTelegramApprovalTimeoutSec()) * time.Second,
 		})
 		if err != nil {
 			return fmt.Errorf("failed to configure Telegram tool approval: %w", err)
@@ -638,4 +644,20 @@ func runStartServer(cmd *cobra.Command, args []string) error {
 
 	log.Println("[server] Server gracefully stopped")
 	return nil
+}
+
+// getTelegramApprovalTimeoutSec returns the configured approval wait timeout
+// in seconds; 0 keeps the approval package default.
+func getTelegramApprovalTimeoutSec() int {
+	value := strings.TrimSpace(os.Getenv(TelegramApprovalTimeoutSecEnvVar))
+	if value == "" {
+		return 0
+	}
+	seconds, err := strconv.Atoi(value)
+	if err != nil || seconds <= 0 {
+		log.Printf("[server] invalid %s value %q; using the default approval timeout\n",
+			TelegramApprovalTimeoutSecEnvVar, value)
+		return 0
+	}
+	return seconds
 }

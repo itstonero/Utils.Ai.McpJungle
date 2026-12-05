@@ -160,6 +160,12 @@ export MCPJUNGLE_TELEGRAM_BOT_TOKEN="<your bot token>"
 export MCPJUNGLE_TELEGRAM_APPROVER_USER_ID="<your numeric Telegram user ID>"
 ```
 
+Behind a reverse proxy with a short request timeout (for example Cloudflare's roughly 100 second limit), also set the approval wait timeout so the synchronous invocation finishes inside it:
+
+```bash
+export MCPJUNGLE_TELEGRAM_APPROVAL_TIMEOUT_SEC=90
+```
+
 The invocation blocks until you press Approve or Reject on the inline buttons. Only the configured approver user ID can decide. If no decision is made before the request expires, the invocation fails. If the Telegram environment is not configured, restricted tools cannot be invoked at all.
 
 ## How disabled entities behave
