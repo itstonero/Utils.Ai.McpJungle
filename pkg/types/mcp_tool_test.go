@@ -75,7 +75,7 @@ func TestToolJSONMarshaling(t *testing.T) {
 		t.Fatalf("Failed to marshal Tool: %v", err)
 	}
 
-	expected := `{"name":"json-tool","enabled":false,"description":"Tool for JSON testing","input_schema":{"type":"string"}}`
+	expected := `{"name":"json-tool","enabled":false,"restricted":false,"description":"Tool for JSON testing","input_schema":{"type":"string"}}`
 	if string(data) != expected {
 		t.Errorf("Expected JSON %s, got %s", expected, string(data))
 	}

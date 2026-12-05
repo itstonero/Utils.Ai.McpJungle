@@ -295,6 +295,7 @@ func (s *Server) setupRouter() (*gin.Engine, error) {
 
 		adminAPI.POST("/tools/enable", s.enableToolsHandler())
 		adminAPI.POST("/tools/disable", s.disableToolsHandler())
+		adminAPI.POST("/tools/restrict", s.setToolsRestrictedHandler())
 
 		adminAPI.POST("/prompts/enable", s.enablePromptsHandler())
 		adminAPI.POST("/prompts/disable", s.disablePromptsHandler())

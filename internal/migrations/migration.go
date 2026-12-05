@@ -40,5 +40,8 @@ func Migrate(db *gorm.DB) error {
 	if err := db.AutoMigrate(&model.UpstreamOAuthToken{}); err != nil {
 		return fmt.Errorf("auto-migration failed for UpstreamOAuthToken model: %v", err)
 	}
+	if err := db.AutoMigrate(&model.PendingToolApproval{}); err != nil {
+		return fmt.Errorf("auto-migration failed for PendingToolApproval model: %v", err)
+	}
 	return nil
 }

@@ -95,6 +95,41 @@ func (c *Client) DisableTools(name string) ([]string, error) {
 	return tools, nil
 }
 
+// SetToolRestricted restricts or unrestricts a tool or all tools provided by
+// an MCP server. Restricted tool invocations require explicit approval.
+func (c *Client) SetToolRestricted(name string, restricted bool) ([]string, error) {
+	u, _ := c.constructAPIEndpoint("/tools/restrict")
+	body, err := json.Marshal(map[string]bool{"restricted": restricted})
+	if err != nil {
+		return nil, fmt.Errorf("failed to encode request body: %w", err)
+	}
+	req, err := c.newRequest(http.MethodPost, u, bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	q := req.URL.Query()
+	q.Add("entity", name)
+	req.URL.RawQuery = q.Encode()
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to send request to %s: %w", req.URL.String(), err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, c.parseErrorResponse(resp)
+	}
+
+	var tools []string
+	if err := json.NewDecoder(resp.Body).Decode(&tools); err != nil {
+		return nil, fmt.Errorf("failed to decode API response: %w", err)
+	}
+	return tools, nil
+}
+
 // GetTool fetches a specific tool by its name.
 func (c *Client) GetTool(name string) (*types.Tool, error) {
 	u, _ := c.constructAPIEndpoint("/tool")

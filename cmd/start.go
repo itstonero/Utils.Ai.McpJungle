@@ -21,6 +21,7 @@ import (
 	"github.com/mcpjungle/mcpjungle/internal/db"
 	"github.com/mcpjungle/mcpjungle/internal/migrations"
 	"github.com/mcpjungle/mcpjungle/internal/model"
+	"github.com/mcpjungle/mcpjungle/internal/service/approval"
 	"github.com/mcpjungle/mcpjungle/internal/service/config"
 	"github.com/mcpjungle/mcpjungle/internal/service/dashboard"
 	"github.com/mcpjungle/mcpjungle/internal/service/mcp"
@@ -49,6 +50,17 @@ const (
 	SQLiteDBPathEnvVar     = "SQLITE_DB_PATH"
 	ServerModeEnvVar       = "SERVER_MODE"
 	TelemetryEnabledEnvVar = "OTEL_ENABLED"
+)
+
+const (
+	// TelegramBotTokenEnvVar configures the Telegram bot used to request
+	// approval for restricted tool invocations. When unset, restricted tools
+	// cannot be invoked.
+	TelegramBotTokenEnvVar = "MCPJUNGLE_TELEGRAM_BOT_TOKEN"
+
+	// TelegramApproverUserIDEnvVar is the Telegram user ID of the only person
+	// allowed to approve or reject restricted tool invocations.
+	TelegramApproverUserIDEnvVar = "MCPJUNGLE_TELEGRAM_APPROVER_USER_ID"
 )
 
 const (
@@ -479,6 +491,25 @@ func runStartServer(cmd *cobra.Command, args []string) error {
 		InitReqTimeoutSec: timeout,
 	})
 
+	var toolApprover approval.ToolApprover
+	if botToken := strings.TrimSpace(os.Getenv(TelegramBotTokenEnvVar)); botToken != "" {
+		approverUserID, err := strconv.ParseInt(strings.TrimSpace(os.Getenv(TelegramApproverUserIDEnvVar)), 10, 64)
+		if err != nil {
+			return fmt.Errorf("invalid %s: %w", TelegramApproverUserIDEnvVar, err)
+		}
+		telegramApprover, err := approval.NewTelegramApprover(approval.TelegramApprovalConfig{
+			BotToken:       botToken,
+			ApproverUserID: approverUserID,
+			DB:             dbConn,
+		})
+		if err != nil {
+			return fmt.Errorf("failed to configure Telegram tool approval: %w", err)
+		}
+		telegramApprover.Start()
+		toolApprover = telegramApprover
+		log.Printf("[server] telegram approval is enabled for restricted tools (approver user ID: %d)\n", approverUserID)
+	}
+
 	mcpServiceConfig := &mcp.ServiceConfig{
 		DB:                      dbConn,
 		McpProxyServer:          mcpProxyServer,
@@ -486,6 +517,7 @@ func runStartServer(cmd *cobra.Command, args []string) error {
 		Metrics:                 mcpMetrics,
 		McpServerInitReqTimeout: timeout,
 		SessionManager:          sessionManager,
+		Approver:                toolApprover,
 	}
 	mcpService, err := mcp.NewMCPService(mcpServiceConfig)
 	if err != nil {

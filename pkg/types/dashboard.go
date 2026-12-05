@@ -79,6 +79,7 @@ type DashboardTool struct {
 	Server         string         `json:"server"`
 	Description    string         `json:"description"`
 	Enabled        bool           `json:"enabled"`
+	Restricted     bool           `json:"restricted"`
 	ServerEnabled  bool           `json:"server_enabled"`
 	InputSchema    map[string]any `json:"input_schema,omitempty"`
 	InputPreview   string         `json:"input_preview,omitempty"`

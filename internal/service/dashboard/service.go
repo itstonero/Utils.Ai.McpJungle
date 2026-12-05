@@ -127,6 +127,7 @@ func (s *Service) Tools() (*types.DashboardToolsResponse, error) {
 			Server:         tool.Server.Name,
 			Description:    tool.Description,
 			Enabled:        tool.Enabled,
+			Restricted:     tool.Restricted,
 			ServerEnabled:  tool.Server.Enabled,
 			InputSchema:    decodeJSONMap(tool.InputSchema),
 			InputPreview:   compactJSON(tool.InputSchema),

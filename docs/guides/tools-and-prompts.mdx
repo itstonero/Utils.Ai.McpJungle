@@ -137,6 +137,31 @@ mcpjungle disable prompt context7
 mcpjungle enable prompt context7
 ```
 
+### Restrict tool invocations behind approval
+
+Restricting a tool is different from disabling it. A restricted tool stays visible and registered, but every invocation first waits for an explicit approval decision before Mcpjungle forwards the call upstream:
+
+```bash
+mcpjungle restrict tool context7__get-library-docs
+mcpjungle unrestrict tool context7__get-library-docs
+```
+
+You can also restrict or unrestrict every tool of a server at once:
+
+```bash
+mcpjungle restrict tool context7
+mcpjungle unrestrict tool context7
+```
+
+To receive approval requests on Telegram, start the server with both environment variables set:
+
+```bash
+export MCPJUNGLE_TELEGRAM_BOT_TOKEN="<your bot token>"
+export MCPJUNGLE_TELEGRAM_APPROVER_USER_ID="<your numeric Telegram user ID>"
+```
+
+The invocation blocks until you press Approve or Reject on the inline buttons. Only the configured approver user ID can decide. If no decision is made before the request expires, the invocation fails. If the Telegram environment is not configured, restricted tools cannot be invoked at all.
+
 ## How disabled entities behave
 
 | Context | Behavior                                                                    |

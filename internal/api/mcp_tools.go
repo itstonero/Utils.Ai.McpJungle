@@ -122,3 +122,29 @@ func (s *Server) disableToolsHandler() gin.HandlerFunc {
 		c.JSON(http.StatusOK, disabledTools)
 	}
 }
+
+// setToolsRestrictedHandler restricts or unrestricts the given tool or all
+// tools of the given mcp server. Restricted tool invocations require explicit
+// approval before they are forwarded upstream.
+func (s *Server) setToolsRestrictedHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		entity := c.Query("entity")
+		if entity == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "missing 'entity' query parameter"})
+			return
+		}
+		var input struct {
+			Restricted bool `json:"restricted"`
+		}
+		if err := c.ShouldBindJSON(&input); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body: 'restricted' boolean is required"})
+			return
+		}
+		tools, err := s.mcpService.SetToolRestricted(entity, input.Restricted)
+		if err != nil {
+			handleServiceError(c, fmt.Errorf("failed to set tool(s) restricted: %w", err))
+			return
+		}
+		c.JSON(http.StatusOK, tools)
+	}
+}

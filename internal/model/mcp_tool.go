@@ -19,6 +19,11 @@ type Tool struct {
 	// If a tool is disabled, it cannot be viewed or called from the MCP proxy.
 	Enabled bool `json:"enabled" gorm:"default:true"`
 
+	// Restricted indicates whether tool invocations require explicit approval
+	// (via the configured approval channel, eg Telegram) before they are
+	// forwarded to the upstream MCP server.
+	Restricted bool `json:"restricted" gorm:"default:false"`
+
 	Description string `json:"description"`
 
 	// InputSchema is a JSON schema that describes the input parameters for the tool.

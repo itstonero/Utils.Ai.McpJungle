@@ -11,6 +11,7 @@ type ToolInputSchema struct {
 type Tool struct {
 	Name        string          `json:"name"`
 	Enabled     bool            `json:"enabled"`
+	Restricted  bool            `json:"restricted"`
 	Description string          `json:"description"`
 	InputSchema ToolInputSchema `json:"input_schema"`
 	Annotations map[string]any  `json:"annotations,omitempty"`

@@ -137,6 +137,10 @@ func (m *MCPService) InvokeTool(ctx context.Context, name string, args map[strin
 		)
 	}
 
+	if err := m.requireToolApproval(ctx, name, serverName, toolName, args); err != nil {
+		return nil, err
+	}
+
 	session, err := m.getSession(ctx, serverModel)
 	if err != nil {
 		return nil, err
@@ -201,6 +205,54 @@ func (m *MCPService) EnableTools(entity string) ([]string, error) {
 // If the tool is already disabled, it returns the tool name without an error.
 func (m *MCPService) DisableTools(entity string) ([]string, error) {
 	return m.setToolsEnabled(entity, false)
+}
+
+// SetToolRestricted marks one tool (canonical name like server__tool) or all
+// tools of a server (server name) as restricted or unrestricted.
+// Restricted tools stay visible and registered, but each invocation requires
+// an approval decision before it is forwarded upstream.
+func (m *MCPService) SetToolRestricted(entity string, restricted bool) ([]string, error) {
+	serverName, toolName, ok := splitServerToolName(entity)
+	if ok {
+		s, err := m.GetMcpServer(serverName)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get MCP server %s: %w", serverName, err)
+		}
+		var tool model.Tool
+		if err := m.db.Where("server_id = ? AND name = ?", s.ID, toolName).First(&tool).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, fmt.Errorf("tool %s not found: %w", entity, apierrors.ErrNotFound)
+			}
+			return nil, fmt.Errorf("failed to get tool %s: %w", entity, err)
+		}
+		if tool.Restricted != restricted {
+			if err := m.db.Model(&tool).Update("restricted", restricted).Error; err != nil {
+				return nil, fmt.Errorf("failed to set tool %s restricted=%t: %w", entity, restricted, err)
+			}
+		}
+		return []string{entity}, nil
+	}
+
+	s, err := m.GetMcpServer(entity)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get MCP server %s: %w", entity, err)
+	}
+	var tools []model.Tool
+	if err := m.db.Where("server_id = ?", s.ID).Find(&tools).Error; err != nil {
+		return nil, fmt.Errorf("failed to get tools for server %s: %w", entity, err)
+	}
+	var changed []string
+	for i := range tools {
+		canonical := mergeServerToolNames(s.Name, tools[i].Name)
+		if tools[i].Restricted == restricted {
+			continue
+		}
+		if err := m.db.Model(&tools[i]).Update("restricted", restricted).Error; err != nil {
+			return nil, fmt.Errorf("failed to set tool %s restricted=%t: %w", canonical, restricted, err)
+		}
+		changed = append(changed, canonical)
+	}
+	return changed, nil
 }
 
 // setToolsEnabled does the heavy lifting of enabling or disabling one or more tools.

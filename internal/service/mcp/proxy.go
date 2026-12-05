@@ -67,6 +67,17 @@ func (m *MCPService) MCPProxyToolCallHandler(ctx context.Context, request mcp.Ca
 	}
 	defer session.closeIfApplicable()
 
+	var args map[string]any
+	if typed, ok := request.Params.Arguments.(map[string]any); ok {
+		args = typed
+	}
+	if err := m.requireToolApproval(ctx, name, serverName, toolName, args); err != nil {
+		outcome = telemetry.ToolCallOutcomeError
+		// Surface rejections as a tool error result so agents receive the
+		// decision (and reason) in their normal tool-result channel.
+		return m.rejectionToolResult(name, err), nil
+	}
+
 	// Ensure the tool name is set correctly, ie, without the server name prefix
 	request.Params.Name = toolName
 	// Do not let any client-sent headers get forwarded to the upstream MCP server.
